@@ -1,7 +1,8 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("language-clojure editing defaults", () => {
   let editor;
   beforeEach(async () => {
-    jasmine.useRealClock();
     await lumine.packages.activatePackage("language-source");
     await lumine.packages.activatePackage("language-clojure");
 
@@ -18,9 +19,9 @@ describe("language-clojure editing defaults", () => {
     await editor.whenGrammarSettled();
     await editor.toggleLineCommentsForBufferRows(0, editor.getLastBufferRow());
     await editor.whenGrammarSettled();
-    expect(editor.lineTextForBufferRow(0)).toBe("; {:answer 42}");
+    assert.equal(editor.lineTextForBufferRow(0), "; {:answer 42}");
     await editor.toggleLineCommentsForBufferRows(0, editor.getLastBufferRow());
     await editor.whenGrammarSettled();
-    expect(editor.getText()).toBe("{:answer 42}");
+    assert.equal(editor.getText(), "{:answer 42}");
   });
 });

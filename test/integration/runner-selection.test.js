@@ -1,3 +1,5 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("clojure interpreter selection", () => {
   beforeEach(async () => {
     await lumine.packages.activatePackage("language-clojure");
@@ -10,9 +12,11 @@ describe("clojure interpreter selection", () => {
         "#!/usr/bin/env.exe -S " + runner + " --version",
         "#!C:\\bin\\" + runner,
       ]) {
-        expect(lumine.grammars.selectGrammar("extensionless", source).scopeName)
-          .withContext(source)
-          .toBe("source.clojure");
+        assert.equal(
+          lumine.grammars.selectGrammar("extensionless", source).scopeName,
+          "source.clojure",
+          source,
+        );
       }
     }
   });
@@ -25,17 +29,20 @@ describe("clojure interpreter selection", () => {
       "#!/usr/bin/env printf " + runner,
       "#!/usr/bin/other /tmp/" + runner,
     ]) {
-      expect(lumine.grammars.selectGrammar("extensionless", source).scopeName)
-        .withContext(source)
-        .not.toBe("source.clojure");
+      assert.notEqual(
+        lumine.grammars.selectGrammar("extensionless", source).scopeName,
+        "source.clojure",
+        source,
+      );
     }
   });
   it("honors an explicit user file association", () => {
     try {
       lumine.config.set("core.customFileTypes", { "source.clojure": ["custom-recheck"] });
-      expect(
+      assert.equal(
         lumine.grammars.selectGrammar("script.custom-recheck", "#!/usr/bin/other").scopeName,
-      ).toBe("source.clojure");
+        "source.clojure",
+      );
     } finally {
       lumine.config.unset("core.customFileTypes");
     }

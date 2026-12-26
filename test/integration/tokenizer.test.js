@@ -1,8 +1,10 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { Point } = require("lumine");
 
-const queryDir = path.join(__dirname, "..", "grammars");
+const queryDir = path.join(__dirname, "../..", "grammars");
 
 describe("Clojure grammars", () => {
   let editor;
@@ -28,7 +30,7 @@ describe("Clojure grammars", () => {
     const line = editor.lineTextForBufferRow(row);
     let column = -1;
     for (let i = 0; i <= occurrence; i++) column = line.indexOf(text, column + 1);
-    expect(column).not.toBe(-1);
+    assert.notEqual(column, -1);
     return editor.scopeDescriptorForBufferPosition([row, column]).getScopesArray();
   }
 
@@ -48,22 +50,22 @@ describe("Clojure grammars", () => {
   it("tokenizes the editor using tree-sitter parser", async () => {
     lumine.config.set("language-clojure.dismissTag", true);
     lumine.config.set("language-clojure.commentTag", false);
-    await runGrammarTests(path.join(__dirname, "fixtures", "tokens.clj"), /;/);
+    await runGrammarTests(path.join(__dirname, "../../spec/fixtures", "tokens.clj"), /;/);
   });
 
   it("tokenizes EDN using tree-sitter parser", async () => {
     lumine.config.set("language-clojure.dismissTag", true);
-    await runGrammarTests(path.join(__dirname, "fixtures", "tokens.edn"), /;/);
+    await runGrammarTests(path.join(__dirname, "../../spec/fixtures", "tokens.edn"), /;/);
   });
 
   it("tokenizes the editor using tree-sitter, but with all default configs toggled", async () => {
     lumine.config.set("language-clojure.dismissTag", false);
     lumine.config.set("language-clojure.commentTag", true);
-    await runGrammarTests(path.join(__dirname, "fixtures", "config-toggle.clj"), /;/);
+    await runGrammarTests(path.join(__dirname, "../../spec/fixtures", "config-toggle.clj"), /;/);
   });
 
   it("folds Clojure code", async () => {
-    await runFoldsTests(path.join(__dirname, "fixtures", "tree-sitter-folds.clj"), /;/);
+    await runFoldsTests(path.join(__dirname, "../../spec/fixtures", "tree-sitter-folds.clj"), /;/);
   });
 
   it("keeps use calls, namespace clauses, and identifiers valid", async () => {
@@ -74,13 +76,13 @@ describe("Clojure grammars", () => {
 foo/use
 :use`);
 
-    expect(scopesAt(0, "use")).toContain("entity.name.function.clojure");
-    expect(scopesAt(1, "use")).toContain("entity.name.function.clojure");
-    expect(scopesAt(2, ":use")).toContain("constant.keyword.clojure");
-    expect(scopesAt(3, "use", 0)).toContain("meta.symbol.clojure");
-    expect(scopesAt(3, "use", 1)).toContain("meta.symbol.clojure");
-    expect(scopesAt(4, "use")).toContain("meta.symbol.clojure");
-    expect(scopesAt(5, ":use")).toContain("constant.keyword.clojure");
+    assert.ok(scopesAt(0, "use").includes("entity.name.function.clojure"));
+    assert.ok(scopesAt(1, "use").includes("entity.name.function.clojure"));
+    assert.ok(scopesAt(2, ":use").includes("constant.keyword.clojure"));
+    assert.ok(scopesAt(3, "use", 0).includes("meta.symbol.clojure"));
+    assert.ok(scopesAt(3, "use", 1).includes("meta.symbol.clojure"));
+    assert.ok(scopesAt(4, "use").includes("meta.symbol.clojure"));
+    assert.ok(scopesAt(5, ":use").includes("constant.keyword.clojure"));
 
     for (const [row, token, occurrence] of [
       [0, "use"],
@@ -92,8 +94,8 @@ foo/use
       [5, ":use"],
     ]) {
       const scopes = scopesAt(row, token, occurrence);
-      expect(scopes).not.toContain("invalid.deprecated.clojure");
-      expect(scopes).not.toContain("keyword.control.clojure");
+      assert.ok(!scopes.includes("invalid.deprecated.clojure"));
+      assert.ok(!scopes.includes("keyword.control.clojure"));
     }
   });
 
@@ -102,21 +104,21 @@ foo/use
       .map((name) => fs.readFileSync(path.join(queryDir, name), "utf8"))
       .join("\n");
 
-    expect(queries).not.toMatch(/\((?:list_lit|vec_lit|map_lit|set_lit)\s*\n\s*["[]/);
+    assert.doesNotMatch(queries, /\((?:list_lit|vec_lit|map_lit|set_lit)\s*\n\s*["[]/);
     for (const type of ["list_lit", "vec_lit", "map_lit", "set_lit", "str_lit"]) {
-      expect(queries).toContain(`(#is? test.childOfType ${type})`);
+      assert.ok(queries.includes(`(#is? test.childOfType ${type})`));
     }
-    expect(queries).toContain(String.raw`(("\"" @punctuation.definition.string.begin.clojure)`);
-    expect(queries).toContain('adjust.endBeforeFirstMatchOf "\\\\r?\\\\n?$"');
+    assert.ok(queries.includes(String.raw`(("\"" @punctuation.definition.string.begin.clojure)`));
+    assert.ok(queries.includes('adjust.endBeforeFirstMatchOf "\\\\r?\\\\n?$"'));
   });
 
   it("keeps Clojure call-list captures leaf-rooted", () => {
     const query = fs.readFileSync(path.join(queryDir, "clojure-highlights.scm"), "utf8");
 
-    expect(query).not.toMatch(/\(list_lit\s*\n\s*["(]/);
-    expect(query).toContain('(#is? test.matchAt "firstNamedChild ^ns$")');
-    expect(query).toContain('(#is? test.matchAt "previousNamedSibling /def")');
-    expect(query).toContain('(#is? test.childOfType "list_lit anon_fn_lit")');
+    assert.doesNotMatch(query, /\(list_lit\s*\n\s*["(]/);
+    assert.ok(query.includes('(#is? test.matchAt "firstNamedChild ^ns$")'));
+    assert.ok(query.includes('(#is? test.matchAt "previousNamedSibling /def")'));
+    assert.ok(query.includes('(#is? test.childOfType "list_lit anon_fn_lit")'));
   });
 
   it("preserves collection, string, and CRLF comment scopes", async () => {
@@ -124,19 +126,19 @@ foo/use
 (foo ["value"] {:key "value"} #{:value})
 ""`);
 
-    expect(scopesAt(0, ";")).toContain("comment.line.semicolon.clojure");
-    expect(scopesAt(1, "(")).toContain("punctuation.section.expression.begin.clojure");
-    expect(scopesAt(1, "[")).toContain("punctuation.section.vector.begin.clojure");
-    expect(scopesAt(1, "]")).toContain("punctuation.section.vector.end.clojure");
-    expect(scopesAt(1, "{", 0)).toContain("punctuation.section.map.begin.clojure");
-    expect(scopesAt(1, "}", 0)).toContain("punctuation.section.map.end.clojure");
-    expect(scopesAt(1, "#{")).toContain("punctuation.section.set.begin.clojure");
-    expect(scopesAt(1, "}", 1)).toContain("punctuation.section.set.end.clojure");
-    expect(scopesAt(1, '"', 0)).toContain("punctuation.definition.string.begin.clojure");
-    expect(scopesAt(1, '"', 1)).toContain("punctuation.definition.string.end.clojure");
-    expect(scopesAt(1, "(")).not.toContain("comment.line.semicolon.clojure");
-    expect(scopesAt(2, '"', 0)).toContain("punctuation.definition.string.begin.clojure");
-    expect(scopesAt(2, '"', 1)).toContain("punctuation.definition.string.end.clojure");
+    assert.ok(scopesAt(0, ";").includes("comment.line.semicolon.clojure"));
+    assert.ok(scopesAt(1, "(").includes("punctuation.section.expression.begin.clojure"));
+    assert.ok(scopesAt(1, "[").includes("punctuation.section.vector.begin.clojure"));
+    assert.ok(scopesAt(1, "]").includes("punctuation.section.vector.end.clojure"));
+    assert.ok(scopesAt(1, "{", 0).includes("punctuation.section.map.begin.clojure"));
+    assert.ok(scopesAt(1, "}", 0).includes("punctuation.section.map.end.clojure"));
+    assert.ok(scopesAt(1, "#{").includes("punctuation.section.set.begin.clojure"));
+    assert.ok(scopesAt(1, "}", 1).includes("punctuation.section.set.end.clojure"));
+    assert.ok(scopesAt(1, '"', 0).includes("punctuation.definition.string.begin.clojure"));
+    assert.ok(scopesAt(1, '"', 1).includes("punctuation.definition.string.end.clojure"));
+    assert.ok(!scopesAt(1, "(").includes("comment.line.semicolon.clojure"));
+    assert.ok(scopesAt(2, '"', 0).includes("punctuation.definition.string.begin.clojure"));
+    assert.ok(scopesAt(2, '"', 1).includes("punctuation.definition.string.end.clojure"));
   });
 
   it("keeps leaf-rooted EDN captures viewport-local", async () => {
@@ -154,28 +156,34 @@ foo/use
         capture.name.startsWith("punctuation.section.") ||
         capture.name.startsWith("punctuation.definition.string."),
     );
-    expect(captures.every((capture) => capture.node.startPosition.row >= 2)).toBe(true);
-    expect(
+    assert.equal(
+      captures.every((capture) => capture.node.startPosition.row >= 2),
+      true,
+    );
+    assert.equal(
       captures.some(
         (capture) =>
           capture.name === "punctuation.definition.string.begin.clojure" &&
           capture.node.startPosition.row === 2,
       ),
-    ).toBe(true);
-    expect(
+      true,
+    );
+    assert.equal(
       captures.some(
         (capture) =>
           capture.name === "punctuation.section.vector.end.clojure" &&
           capture.node.startPosition.row === 3,
       ),
-    ).toBe(true);
-    expect(
+      true,
+    );
+    assert.equal(
       captures.some(
         (capture) =>
           capture.name === "punctuation.section.list.end.clojure" &&
           capture.node.startPosition.row === 4,
       ),
-    ).toBe(true);
+      true,
+    );
   });
 
   it("bounds raw work inside a 6000-row list parent", async () => {
@@ -185,14 +193,15 @@ foo/use
     await setUp(lines.join("\r\n"));
 
     const tileCaptures = await rawCaptures(2998, 3004);
-    expect(tileCaptures.length).toBeLessThanOrEqual(64);
-    expect(
+    assert.ok(tileCaptures.length <= 64);
+    assert.equal(
       tileCaptures
         .filter((capture) => capture.name.startsWith("punctuation.section.list."))
         .every(
           (capture) =>
             capture.node.startPosition.row >= 2998 && capture.node.startPosition.row < 3004,
         ),
-    ).toBe(true);
+      true,
+    );
   });
 });
